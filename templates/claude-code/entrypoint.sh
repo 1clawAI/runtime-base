@@ -3,6 +3,19 @@ set -e
 
 echo "1claw runtime-claude-code starting (runtime_id=${ONECLAW_RUNTIME_ID:-unknown}, agent_id=${ONECLAW_AGENT_ID:-unknown})"
 
+# Headless mode: ONECLAW_CHAT_BRIDGE=0 skips the chat bridge / native agent
+# server and makes STARTUP_COMMAND the process on USER_PORT (e.g. the
+# customer's own HTTP server driving `claude -p`). Checked before anything
+# else so a misconfigured runtime fails at once instead of serving nothing.
+ONECLAW_HEADLESS=0
+if [ "${ONECLAW_CHAT_BRIDGE:-}" = "0" ]; then
+  ONECLAW_HEADLESS=1
+  if [ -z "${STARTUP_COMMAND:-}" ]; then
+    echo "FATAL: ONECLAW_CHAT_BRIDGE=0 (headless mode) requires STARTUP_COMMAND — the process that must listen on USER_PORT" >&2
+    exit 1
+  fi
+fi
+
 cd /app/workspace
 
 USER_PORT="${USER_PORT:-8000}"
@@ -45,6 +58,22 @@ if [ "${ONECLAW_SIDECAR_ENABLED:-0}" = "1" ]; then
 fi
 
 . /app/user-port.sh
+
+if [ "$ONECLAW_HEADLESS" = "1" ]; then
+  echo "Headless mode (ONECLAW_CHAT_BRIDGE=0): chat bridge disabled; STARTUP_COMMAND owns USER_PORT ${USER_PORT}"
+  USER_PID=$(start_user_command_listener)
+  case "$USER_PID" in
+    ''|*[!0-9]*)
+      echo "FATAL: start_user_command_listener did not return a PID (got: ${USER_PID:-empty})"
+      exit 1
+      ;;
+  esac
+  echo "user-port listener pid=${USER_PID}"
+  wait_for_user_port_health
+  # Only returns via its own `exit 1`; never fall through to the bridge.
+  supervise_user_port_listener "$USER_PID" start_user_command_listener stop_user_command_listener
+  exit 1
+fi
 
 if [ -n "${STARTUP_COMMAND:-}" ]; then
   echo "Running STARTUP_COMMAND in background: $STARTUP_COMMAND"

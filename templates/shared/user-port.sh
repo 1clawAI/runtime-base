@@ -106,6 +106,41 @@ start_user_port_listener() {
   _start_chat_bridge_or_stub "$framework"
 }
 
+# Headless mode (ONECLAW_CHAT_BRIDGE=0): STARTUP_COMMAND itself is the USER_PORT
+# process — no chat bridge, no native agent server. Mirrors the base image
+# entrypoint (PORT=USER_PORT, `/bin/sh -c "$STARTUP_COMMAND"`), but in the
+# background so it can be health-checked and supervised like the bridge.
+#
+# The command's stdout is sent to stderr: a background child that inherits the
+# stdout of `USER_PID=$(...)` holds that pipe open, and the substitution would
+# not return until the command exited.
+#
+# When setsid is available the command leads its own process group, so a
+# restart (stop_user_command_listener) also stops whatever it spawned — an
+# orphaned grandchild would otherwise keep USER_PORT bound.
+# Prints PID to stdout.
+start_user_command_listener() {
+  export PORT="${USER_PORT:-8000}"
+  if [ -z "${STARTUP_COMMAND:-}" ]; then
+    echo "FATAL: STARTUP_COMMAND is empty — nothing to run on USER_PORT" >&2
+    return 1
+  fi
+  echo "${ONECLAW_FRAMEWORK:-runtime} headless: starting STARTUP_COMMAND on port ${PORT}: ${STARTUP_COMMAND}" >&2
+  if command -v setsid >/dev/null 2>&1; then
+    setsid /bin/sh -c "$STARTUP_COMMAND" >&2 &
+  else
+    /bin/sh -c "$STARTUP_COMMAND" >&2 &
+  fi
+  echo $!
+}
+
+# Stop a listener started by start_user_command_listener: its process group
+# first (setsid made it the leader), then the pid itself as a fallback.
+stop_user_command_listener() {
+  kill -- "-$1" 2>/dev/null || kill "$1" 2>/dev/null || true
+  wait "$1" 2>/dev/null || true
+}
+
 # Poll /health or /healthz on USER_PORT so cold start does not accept chat before bind.
 # Safe to call under set -e (temporarily disables errexit for the loop).
 wait_for_user_port_health() {
@@ -132,8 +167,14 @@ wait_for_user_port_health() {
 }
 
 # Keep USER_PORT listener alive: restart on process exit or failed health probe.
+# Optional $2 = starter function (default start_user_port_listener) and
+# $3 = stopper function (default: kill + wait the pid). Headless mode passes
+# start_user_command_listener / stop_user_command_listener so a restart re-runs
+# STARTUP_COMMAND instead of the bridge.
 supervise_user_port_listener() {
   USER_PID="$1"
+  starter="${2:-start_user_port_listener}"
+  stopper="${3:-}"
   interval="${USER_PORT_SUPERVISOR_INTERVAL:-10}"
 
   while true; do
@@ -141,14 +182,18 @@ supervise_user_port_listener() {
       echo "WARN: user port listener (pid=${USER_PID}) exited — restarting" >&2
     elif ! _probe_user_port_health; then
       echo "WARN: USER_PORT not responding (pid=${USER_PID}) — restarting listener" >&2
-      kill "$USER_PID" 2>/dev/null || true
-      wait "$USER_PID" 2>/dev/null || true
+      if [ -n "$stopper" ]; then
+        "$stopper" "$USER_PID"
+      else
+        kill "$USER_PID" 2>/dev/null || true
+        wait "$USER_PID" 2>/dev/null || true
+      fi
     else
       sleep "$interval"
       continue
     fi
 
-    USER_PID=$(start_user_port_listener)
+    USER_PID=$("$starter")
     case "$USER_PID" in
       ''|*[!0-9]*)
         echo "FATAL: failed to restart user port listener (got: ${USER_PID:-empty})" >&2
