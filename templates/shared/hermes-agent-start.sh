@@ -1,5 +1,5 @@
 #!/bin/sh
-# Start Hermes Agent with 1Claw integration (1clawAI/1claw-hermes).
+# Start Hermes Agent with 1Claw integration (1clawAI/1claw-hermes-typescript).
 # Dashboard chat uses chat-bridge on USER_PORT; this runs the Hermes agent process.
 set -e
 

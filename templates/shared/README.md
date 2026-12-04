@@ -9,7 +9,7 @@ template directory holds a copy — keep them in sync when editing.
 and waits for `/health` before the entrypoint blocks.
 
 `hermes-agent-start.sh` and `openclaw-agent-start.sh` wire official integrations:
-- Hermes: [1clawAI/1claw-hermes](https://github.com/1clawAI/1claw-hermes) patches
+- Hermes: [1clawAI/1claw-hermes-typescript](https://github.com/1clawAI/1claw-hermes-typescript) patches
   `~/.hermes` then runs `hermes gateway`.
 - OpenClaw: [@1claw/openclaw-plugin](https://github.com/1clawAI/1claw-openclaw-plugin)
   then `openclaw gateway` on port 18789.

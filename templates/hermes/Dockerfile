@@ -24,7 +24,7 @@ RUN echo "Installing @1claw/cli@${CLI_VERSION} (cachebust=${CLI_CACHEBUST})" && 
 
 COPY shared/fix-esm-imports.mjs /tmp/fix-esm-imports.mjs
 
-# 1claw-hermes integration package (github.com/1clawAI/1claw-hermes)
+# 1claw-hermes integration package (github.com/1clawAI/1claw-hermes-typescript)
 # Base image sets NODE_ENV=production; --include=dev installs typescript + @types/node for tsc.
 #
 # `--omit=optional` keeps this image on the sidecar binary it compiled itself.
@@ -47,7 +47,7 @@ COPY shared/fix-esm-imports.mjs /tmp/fix-esm-imports.mjs
 # binary missing, because the build already failed if it were.
 RUN echo "Installing 1claw-hermes@${ONECLAW_HERMES_REF}" && \
     mkdir -p /opt/1claw-hermes && cd /opt/1claw-hermes && git init -q && \
-    git remote add origin https://github.com/1clawAI/1claw-hermes.git && \
+    git remote add origin https://github.com/1clawAI/1claw-hermes-typescript.git && \
     git fetch -q --depth 1 origin "${ONECLAW_HERMES_REF}" && \
     git checkout -q FETCH_HEAD && \
     npm install --include=dev --omit=optional && npm run build && \
