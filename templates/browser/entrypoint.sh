@@ -53,11 +53,13 @@ if [ -n "$BRIDGE_CREDENTIAL" ] && [ -n "${ONECLAW_AGENT_TOKEN:-}" ]; then
   echo "Starting Browser Bridge"
   mkdir -p /run/1claw-bridge && chown bridge:bridge /run/1claw-bridge && chmod 700 /run/1claw-bridge
   ONECLAW_BRIDGE_CREDENTIAL="$BRIDGE_CREDENTIAL" ONECLAW_BRIDGE_INFO_FILE=/run/1claw-bridge/info.json HOME=/home/bridge \
-    setpriv --reuid=bridge --regid=bridge --init-groups -- 1claw-browser-bridge >/dev/null 2>&1 &
+    setpriv --reuid=bridge --regid=bridge --init-groups -- 1claw-browser-bridge >/dev/null &
+  # stdout (the CDP URL, which carries the session token) is discarded; the
+  # bridge's stderr carries no secret and goes to the container log.
   # Wait for the bridge to say where it is, then hand the agent a copy it can
   # read. It holds the loopback URLs and the tool token, never the credential.
   i=0
-  while [ ! -s /run/1claw-bridge/info.json ] && [ $i -lt 75 ]; do sleep 0.2; i=$((i+1)); done
+  while [ ! -s /run/1claw-bridge/info.json ] && [ $i -lt 225 ]; do sleep 0.2; i=$((i+1)); done
   if [ -s /run/1claw-bridge/info.json ]; then
     install -o appuser -g appuser -m 600 /run/1claw-bridge/info.json /tmp/1claw-bridge.json
     echo "Browser Bridge ready (/tmp/1claw-bridge.json)"
