@@ -25,7 +25,7 @@ RUN useradd --system --create-home --home-dir /home/bridge --shell /usr/sbin/nol
     && test -x /usr/bin/setpriv
 
 # Pinned: this image runs holding the agent token and the bridge credential.
-ARG BROWSER_BRIDGE_VERSION=0.5.2
+ARG BROWSER_BRIDGE_VERSION=0.5.3
 RUN npm install -g "@1claw/browser-bridge@${BROWSER_BRIDGE_VERSION}" \
     && command -v 1claw-browser-bridge
 
