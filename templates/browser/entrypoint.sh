@@ -6,6 +6,13 @@ set -e
 # environment (its bb_ credential) or memory.
 as_app() { setpriv --reuid=appuser --regid=appuser --init-groups -- "$@"; }
 
+# Out of the environment before anything else starts: every appuser process
+# (the sidecar included) is readable by the agent's code through
+# /proc/<pid>/environ, so the credential is handed only to the bridge's own
+# command line below, as `bridge`.
+BRIDGE_CREDENTIAL="${ONECLAW_BRIDGE_CREDENTIAL:-}"
+unset ONECLAW_BRIDGE_CREDENTIAL
+
 echo "1claw runtime-browser starting (runtime_id=${ONECLAW_RUNTIME_ID:-unknown}, agent_id=${ONECLAW_AGENT_ID:-unknown})"
 
 cd /app/workspace
@@ -42,10 +49,10 @@ export PORT="$USER_PORT"
 export ONECLAW_BRIDGE_CHROME="${ONECLAW_BRIDGE_CHROME:-/usr/bin/chromium}"
 export ONECLAW_BRIDGE_CHROME_ARGS="${ONECLAW_BRIDGE_CHROME_ARGS:---headless=new --no-sandbox --disable-dev-shm-usage --disable-gpu}"
 export ONECLAW_BRIDGE_TOOLS=1
-if [ -n "${ONECLAW_BRIDGE_CREDENTIAL:-}" ] && [ -n "${ONECLAW_AGENT_TOKEN:-}" ]; then
+if [ -n "$BRIDGE_CREDENTIAL" ] && [ -n "${ONECLAW_AGENT_TOKEN:-}" ]; then
   echo "Starting Browser Bridge"
   mkdir -p /run/1claw-bridge && chown bridge:bridge /run/1claw-bridge && chmod 700 /run/1claw-bridge
-  ONECLAW_BRIDGE_INFO_FILE=/run/1claw-bridge/info.json HOME=/home/bridge \
+  ONECLAW_BRIDGE_CREDENTIAL="$BRIDGE_CREDENTIAL" ONECLAW_BRIDGE_INFO_FILE=/run/1claw-bridge/info.json HOME=/home/bridge \
     setpriv --reuid=bridge --regid=bridge --init-groups -- 1claw-browser-bridge >/dev/null 2>&1 &
   # Wait for the bridge to say where it is, then hand the agent a copy it can
   # read. It holds the loopback URLs and the tool token, never the credential.
@@ -61,7 +68,8 @@ else
   echo "Browser Bridge is not paired yet: pair this runtime on 1claw.co (Runtimes → this runtime → Pair browser), then restart it."
 fi
 # The agent's process never gets the bridge credential.
-unset ONECLAW_BRIDGE_CREDENTIAL ONECLAW_BRIDGE_TOOLS ONECLAW_BRIDGE_CHROME_ARGS
+BRIDGE_CREDENTIAL=""
+unset BRIDGE_CREDENTIAL ONECLAW_BRIDGE_TOOLS ONECLAW_BRIDGE_CHROME_ARGS
 chown -R appuser:appuser /app/workspace 2>/dev/null || true
 
 if [ -n "$SOURCE_REPO" ]; then
