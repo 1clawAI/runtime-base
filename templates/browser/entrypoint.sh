@@ -53,9 +53,14 @@ if [ -n "$BRIDGE_CREDENTIAL" ] && [ -n "${ONECLAW_AGENT_TOKEN:-}" ]; then
   echo "Starting Browser Bridge"
   mkdir -p /run/1claw-bridge && chown bridge:bridge /run/1claw-bridge && chmod 700 /run/1claw-bridge
   ONECLAW_BRIDGE_CREDENTIAL="$BRIDGE_CREDENTIAL" ONECLAW_BRIDGE_INFO_FILE=/run/1claw-bridge/info.json HOME=/home/bridge \
-    setpriv --reuid=bridge --regid=bridge --init-groups -- 1claw-browser-bridge >/dev/null &
+    setpriv --reuid=bridge --regid=bridge --init-groups -- \
+    env -u ONECLAW_TOKEN -u ONECLAW_API_KEY -u ONECLAW_AGENT_API_KEY 1claw-browser-bridge >/dev/null &
   # stdout (the CDP URL, which carries the session token) is discarded; the
   # bridge's stderr carries no secret and goes to the container log.
+    # Without ONECLAW_TOKEN: in a runtime it is the agent's token, which the
+  # vault refuses when collecting a fill; the bb_ credential alone opens
+  # sessions and collects. ONECLAW_RUNTIME_ID makes the bridge send the
+  # header the runtime-bound agent token needs.
   # Wait for the bridge to say where it is, then hand the agent a copy it can
   # read. It holds the loopback URLs and the tool token, never the credential.
   i=0
