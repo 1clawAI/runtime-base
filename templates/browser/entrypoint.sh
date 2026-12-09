@@ -72,7 +72,7 @@ if [ -n "$BRIDGE_CREDENTIAL" ] && [ -n "${ONECLAW_AGENT_TOKEN:-}" ]; then
     echo "WARN: Browser Bridge did not start"
   fi
 else
-  echo "Browser Bridge is not paired yet: pair this runtime on 1claw.co (Runtimes → this runtime → Pair browser), then restart it."
+  echo "Browser Bridge is not paired yet. It starts on the next start after pairing: the runtime's owner pairs it on 1claw.co (Runtimes → Pair browser), or, for a runtime an app created, the app sends its user a pairing request."
 fi
 # The agent's process never gets the bridge credential.
 BRIDGE_CREDENTIAL=""
