@@ -79,6 +79,10 @@ BRIDGE_CREDENTIAL=""
 unset BRIDGE_CREDENTIAL ONECLAW_BRIDGE_TOOLS ONECLAW_BRIDGE_CHROME_ARGS
 chown -R appuser:appuser /app/workspace 2>/dev/null || true
 
+# A writable npm cache for the agent's install, whatever the image left in /app/.npm.
+export npm_config_cache="${npm_config_cache:-/tmp/npm-cache}"
+install -d -o appuser -g appuser "$npm_config_cache"
+
 if [ -n "$SOURCE_REPO" ]; then
   echo "Cloning source from ${SOURCE_REPO} (branch: ${SOURCE_BRANCH:-main})..."
   as_app git clone --depth 1 --branch "${SOURCE_BRANCH:-main}" "$SOURCE_REPO" /app/workspace/src

@@ -5,6 +5,10 @@ echo "1claw runtime-node starting (runtime_id=${ONECLAW_RUNTIME_ID:-unknown}, ag
 
 cd /app/workspace
 
+# A writable npm cache for this start, whatever the image left in /app/.npm.
+export npm_config_cache="${npm_config_cache:-/tmp/npm-cache}"
+mkdir -p "$npm_config_cache"
+
 USER_PORT="${USER_PORT:-8000}"
 PUBLIC_PORT="${PORT:-8080}"
 

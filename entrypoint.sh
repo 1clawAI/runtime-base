@@ -1,5 +1,8 @@
 #!/bin/sh
 set -e
+# A writable npm cache for this start, whatever the image left in $HOME/.npm.
+export npm_config_cache="${npm_config_cache:-/tmp/npm-cache}"
+mkdir -p "$npm_config_cache" 2>/dev/null || true
 
 echo "1claw runtime-base starting (runtime_id=${ONECLAW_RUNTIME_ID:-unknown}, agent_id=${ONECLAW_AGENT_ID:-unknown})"
 

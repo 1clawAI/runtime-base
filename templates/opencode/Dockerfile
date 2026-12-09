@@ -59,3 +59,10 @@ USER appuser
 WORKDIR /app/workspace
 
 CMD ["/app/template-entrypoint.sh"]
+
+# npm run as root above (HOME=/app) leaves /app/.npm root-owned, and then any
+# `npm install` the runtime does as appuser fails with EACCES before the app
+# starts (x402 edgar-ledger, 2026-12-09). Hand the cache back.
+USER root
+RUN mkdir -p /app/.npm && chown -R appuser:appuser /app/.npm
+USER appuser
