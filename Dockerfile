@@ -10,7 +10,7 @@
 #
 # renovate.json keeps these current -- a pin nobody updates is its own problem,
 # because it freezes known-bad versions in place.
-FROM --platform=linux/amd64 golang:1.24-bookworm@sha256:1a6d4452c65dea36aac2e2d606b01b4a029ec90cc1ae53890540ce6173ea77ac AS sidecar-builder
+FROM --platform=linux/amd64 golang:1.26.12-bookworm@sha256:3b99e9aac875be108f84977411858dff8155b1ee26f154a4c025139f7b3353ff AS sidecar-builder
 WORKDIR /src
 COPY 1claw-shroud-sidecar/go.mod 1claw-shroud-sidecar/go.sum ./
 RUN go mod download
