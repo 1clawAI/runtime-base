@@ -18,7 +18,7 @@ COPY 1claw-shroud-sidecar/ ./
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /shroud-sidecar .
 
 # Node 24 LTS: openclaw requires >=24.16 (22 is maintenance-only from 2026-10).
-FROM --platform=linux/amd64 node:24-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20 AS base
+FROM --platform=linux/amd64 node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS base
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     bash \
