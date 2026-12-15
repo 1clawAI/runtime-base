@@ -20,7 +20,11 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o
 # Node 24 LTS: openclaw requires >=24.16 (22 is maintenance-only from 2026-10).
 FROM --platform=linux/amd64 node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS base
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# `upgrade` as well as `install`: node:24-slim's newest build can still carry
+# Debian packages with released security fixes (libc, zlib, libpam...), and
+# every runtime template is built on this image.
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && \
+    apt-get install -y --no-install-recommends \
     bash \
     curl \
     tini \
